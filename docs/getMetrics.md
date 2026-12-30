@@ -88,7 +88,7 @@ npm run getMetrics -- --access-token "$(cat token.txt)" --format json --write me
 - **Base URL:** `https://api.philanthropydatacommons.org/` (default; override with `--pdc-api-base-url`)
 - **Client:** the shared Axios `client` ([`client.ts`](client.ts)) — plain REST `GET` per endpoint
 - **Auth:** Bearer access token in the `Authorization` header. Most endpoints require it; `baseFields` and `changemakers` are readable anonymously.
-- **Query parameters:** a cheap `?_page=1&_count=1` probe is tried first; endpoints whose `total` is ambiguous at that size are re-fetched in full with `?_page=1&_count=1000000` (see [§4](#4-how-counts-are-determined)).
+- **Query parameters:** a cheap `?_page=1&_count=1` probe is tried first; endpoints whose `total` is ambiguous at that size are re-fetched in full with `?_page=1&_count=1000` (the API rejects `_count` above 1000 with a 400) (see [§4](#4-how-counts-are-determined)).
 
 ### PDC Keycloak realm (authentication)
 
@@ -172,13 +172,13 @@ Every top‑level PDC collection endpoint returns a **bundle**:
 `getEndpointCount` reads the count in up to two steps:
 
 1. **Cheap probe** — `GET {baseUrl}/{path}?_page=1&_count=1`. Well-behaved endpoints report the full `total` even on a one-item page (verified: `baseFields` returns `total: 282` at any `_count`). Any **`total > 1`** is therefore an unambiguous grand total and is used as-is — one request, no payload.
-2. **Full fetch** — when the probe's `total` is **missing, `0`, or `1`** (indistinguishable from a page-scoped value at `_count=1`), the whole collection is fetched with `?_page=1&_count=1000000`, and the count is:
+2. **Full fetch** — when the probe's `total` is **missing, `0`, or `1`** (indistinguishable from a page-scoped value at `_count=1`), the whole collection is fetched with `?_page=1&_count=1000` (the API's maximum page size), and the count is:
 
    ```
    count = max(total ?? 0, number of entries returned)
    ```
 
-   Taking the larger of the two means neither a **missing/short `total`** nor a **truncated page** can undercount. If the entries returned hit the `1000000` ceiling, the count is reported as a floor with a note (bump `_count` for an exact figure).
+   Taking the larger of the two means neither a **missing/short `total`** nor a **truncated page** can undercount. If the entries returned hit the `1000` ceiling, the count is reported as a floor with a note.
 
 3. If a full response carries neither a `total` nor an `entries` array, the endpoint is marked `error`.
 
