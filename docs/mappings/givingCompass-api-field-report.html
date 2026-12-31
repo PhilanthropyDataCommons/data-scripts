@@ -1,0 +1,1119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Giving Compass API → PDC field report (responses)</title>
+    <style>
+      :root {
+        --text: #1f2328;
+        --muted: #59636e;
+        --border: #d1d9e0;
+        --bg: #f6f8fa;
+        --ok: #1a7f37;
+        --part: #9a6700;
+        --new: #cf222e;
+        --none: #59636e;
+        --undoc: #8250df;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font:
+          15px/1.55 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+        color: var(--text);
+        margin: 0;
+      }
+      main {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 32px 24px 64px;
+      }
+      h1 {
+        font-size: 26px;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 21px;
+        margin: 48px 0 8px;
+        padding-top: 16px;
+        border-top: 2px solid var(--border);
+      }
+      h3 {
+        font-size: 16px;
+        margin: 28px 0 8px;
+      }
+      p,
+      li {
+        max-width: 82ch;
+      }
+      .sub {
+        color: var(--muted);
+        margin: 0 0 20px;
+      }
+      code {
+        font:
+          12.5px ui-monospace,
+          SFMono-Regular,
+          Consolas,
+          monospace;
+        background: var(--bg);
+        padding: 1px 4px;
+        border-radius: 4px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 8px 0 16px;
+        font-size: 13.5px;
+      }
+      th,
+      td {
+        border: 1px solid var(--border);
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: var(--bg);
+        font-weight: 600;
+      }
+      td code {
+        overflow-wrap: anywhere;
+      }
+      td:first-child code {
+        white-space: nowrap;
+        overflow-wrap: normal;
+      }
+      td.n {
+        text-align: right;
+        white-space: nowrap;
+      }
+      .callout {
+        border-left: 4px solid #0969da;
+        background: #eef6ff;
+        padding: 10px 14px;
+        margin: 16px 0;
+      }
+      .callout.warn {
+        border-color: var(--part);
+        background: #fff8e5;
+      }
+      .tag {
+        display: inline-block;
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 1px 7px;
+        border-radius: 10px;
+        white-space: nowrap;
+      }
+      .t-ok {
+        color: var(--ok);
+        background: #dafbe1;
+      }
+      .t-part {
+        color: var(--part);
+        background: #fff1c2;
+      }
+      .t-new {
+        color: var(--new);
+        background: #ffebe9;
+      }
+      .t-none {
+        color: var(--none);
+        background: #eaeef2;
+      }
+      .t-undoc {
+        color: var(--undoc);
+        background: #fbefff;
+      }
+      .meta td:first-child {
+        width: 170px;
+        font-weight: 600;
+        background: var(--bg);
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 10px;
+        margin: 12px 0 20px;
+      }
+      .stat {
+        background: var(--bg);
+        border-radius: 8px;
+        padding: 10px 14px;
+      }
+      .stat b {
+        display: block;
+        font-size: 22px;
+      }
+      .stat span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      @media print {
+        h2 {
+          page-break-before: always;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="sub">
+        The response fields returned by three Giving Compass Insights API endpoints, mapped to Philanthropy Data Commons
+        base fields · Updated 2026-12-21 with live API responses
+      </p>
+
+      <div class="callout">
+        This is the short version: response fields only. Example values are real responses from 2026-12-21 (8 searches,
+        then the details and metrics endpoints for 43 organizations). “Filled” and “Present” count how many
+        organizations had a value. Fields marked <span class="tag t-undoc">Undocumented</span> appear in live responses
+        but not in the Giving Compass docs. For request parameters, API behavior, data quality findings and the proposed
+        new base fields, see <a href="givingCompass-api-field-report.verbose.html">the full report</a>.
+      </div>
+
+      <h3>How to read the “PDC base field” column</h3>
+      <p>
+        <span class="tag t-ok">Exists</span> a base field in production has the same meaning ·
+        <span class="tag t-part">Partial</span> a base field exists, but the value needs converting or the meaning only
+        partly matches · <span class="tag t-new">New field</span> a base field would have to be added ·
+        <span class="tag t-none">Don’t store</span> specific to Giving Compass, can be worked out from other fields, or
+        details of the request
+      </p>
+
+      <p>
+        <strong>Sections:</strong> <a href="#search">1. Nonprofit search</a> ·
+        <a href="#details">2. Nonprofit details</a> · <a href="#metrics">3. Impact metrics by EIN</a>
+      </p>
+
+      <h2 id="search">1. Nonprofit search: <code>GET /beta/nonprofits/search</code></h2>
+      <h3>Response: <code>nonprofits[]</code></h3>
+      <p>
+        Example: <em>Greater Chicago Food Depository</em>, returned for <code>q=food bank in Chicago</code>. 73 results
+        in total across the 8 searches.
+      </p>
+      <table>
+        <tr>
+          <th>Field</th>
+          <th>Type</th>
+          <th class="n">Present</th>
+          <th>Example (real)</th>
+          <th>Notes</th>
+          <th>PDC base field</th>
+        </tr>
+        <tr>
+          <td><code>ein</code></td>
+          <td>string</td>
+          <td class="n">73/73</td>
+          <td><code>"362971864"</code></td>
+          <td></td>
+          <td>See <a href="#details">section 2</a>. The 21 fields search shares with details map the same way</td>
+        </tr>
+        <tr>
+          <td><code>name</code></td>
+          <td>string</td>
+          <td class="n">73/73</td>
+          <td><code>"GREATER CHICAGO FOOD DEPOSITORY"</code></td>
+          <td>Upper case</td>
+          <td>↓ section 2</td>
+        </tr>
+        <tr>
+          <td><code>url</code></td>
+          <td>string</td>
+          <td class="n">59/73</td>
+          <td><code>"www.chicagosfoodbank.org"</code></td>
+          <td>No <code>https://</code></td>
+          <td>↓ section 2</td>
+        </tr>
+        <tr>
+          <td><code>summary</code></td>
+          <td>string</td>
+          <td class="n">73/73</td>
+          <td><code>"The Greater Chicago Food Depository is a nonprofit food bank serving Cook County…"</code></td>
+          <td></td>
+          <td>↓ section 2</td>
+        </tr>
+        <tr>
+          <td><code>streetAddress</code> · <code>city</code> · <code>state</code> · <code>zipCode5</code></td>
+          <td>string</td>
+          <td class="n">73/73</td>
+          <td>
+            <code>"4100 W ANN LURIE PLACE"</code> · <code>"CHICAGO"</code> · <code>"IL"</code> · <code>"60632"</code>
+          </td>
+          <td></td>
+          <td>↓ section 2</td>
+        </tr>
+        <tr>
+          <td><code>ntee</code></td>
+          <td>string</td>
+          <td class="n">71/73</td>
+          <td><code>"K31Z"</code></td>
+          <td>3 or 4 characters</td>
+          <td>↓ section 2</td>
+        </tr>
+        <tr>
+          <td><code>issueArea</code></td>
+          <td>string</td>
+          <td class="n">73/73</td>
+          <td><code>"Food: Food Programs"</code></td>
+          <td></td>
+          <td>↓ section 2</td>
+        </tr>
+        <tr>
+          <td><code>yearFounded</code> · <code>filingYear</code></td>
+          <td>integer</td>
+          <td class="n">47 · 73</td>
+          <td><code>1978</code> · <code>2024</code></td>
+          <td></td>
+          <td>↓ section 2</td>
+        </tr>
+        <tr>
+          <td><code>revenueGrandTotal</code> · <code>netAssets</code></td>
+          <td>number</td>
+          <td class="n">73/73</td>
+          <td><code>241580000.0</code> · <code>207865000.0</code></td>
+          <td>Dollars</td>
+          <td>↓ section 2</td>
+        </tr>
+        <tr>
+          <td><code>foundation</code> · <code>inactive</code></td>
+          <td>boolean</td>
+          <td class="n">73/73</td>
+          <td><code>false</code> · <code>false</code></td>
+          <td></td>
+          <td>↓ section 2</td>
+        </tr>
+        <tr>
+          <td><code>sdgs</code></td>
+          <td>array of integers</td>
+          <td class="n">73/73</td>
+          <td><code>[]</code> (others: <code>[1,2]</code>)</td>
+          <td>Often empty</td>
+          <td>↓ section 2</td>
+        </tr>
+        <tr>
+          <td><code>irsRulingDate</code></td>
+          <td>string (date)</td>
+          <td class="n">73/73</td>
+          <td><code>"1978-10-01"</code></td>
+          <td></td>
+          <td>↓ section 2</td>
+        </tr>
+        <tr>
+          <td><code>formType</code></td>
+          <td>string</td>
+          <td class="n">73/73</td>
+          <td><code>"990"</code></td>
+          <td></td>
+          <td>↓ section 2</td>
+        </tr>
+        <tr>
+          <td><code>lat</code> · <code>lng</code></td>
+          <td>number</td>
+          <td class="n">73/73</td>
+          <td><code>41.8173</code> · <code>-87.7269</code></td>
+          <td></td>
+          <td>↓ section 2</td>
+        </tr>
+        <tr>
+          <td><code>cnScore</code> · <code>cnRating</code> · <code>cnSize</code></td>
+          <td>number · integer · string</td>
+          <td class="n">39/73</td>
+          <td><code>100.0</code> · <code>4</code> · <code>"SUPER"</code></td>
+          <td>Also returned by details, although not documented there</td>
+          <td>↓ section 2</td>
+        </tr>
+        <tr>
+          <td><code>vectorScore</code></td>
+          <td>number</td>
+          <td class="n">73/73</td>
+          <td><code>0.446</code></td>
+          <td>0–1, higher is a closer match (seen 0.31–0.99). Returned even when there’s no <code>q</code></td>
+          <td><span class="tag t-none">Don’t store</span></td>
+        </tr>
+      </table>
+
+      <h3>Response: <code>intentDetails</code></h3>
+      <p>
+        How the AI model read the query. None of it goes into PDC, but it’s useful for checking a search did what you
+        meant. In live calls only <code>llm_response</code>, <code>intent</code>, <code>prompt</code> and
+        <code>cause</code> were always present. <code>city</code> and <code>state</code> appeared when the query named a
+        place. The other documented fields (revenue, score, rating, SDG, NTEE) never appeared.
+      </p>
+      <table>
+        <tr>
+          <th>Field</th>
+          <th>Type</th>
+          <th>Example (real, for <code>q=food bank in Chicago</code>)</th>
+          <th>Notes</th>
+        </tr>
+        <tr>
+          <td><code>intent</code></td>
+          <td>string</td>
+          <td><code>"find_nonprofits"</code></td>
+          <td>The same in all 8 searches</td>
+        </tr>
+        <tr>
+          <td><code>prompt</code></td>
+          <td>string</td>
+          <td><code>"food bank in Chicago"</code></td>
+          <td><code>""</code> when no <code>q</code> was sent</td>
+        </tr>
+        <tr>
+          <td><code>cause</code></td>
+          <td>string</td>
+          <td><code>"food bank"</code></td>
+          <td>Without <code>q</code>: <code>"animal shelters and rescue organizations"</code></td>
+        </tr>
+        <tr>
+          <td><code>city</code> · <code>state</code></td>
+          <td>string</td>
+          <td><code>"CHICAGO"</code> · <code>"IL"</code></td>
+          <td>Only when the query named a place</td>
+        </tr>
+        <tr>
+          <td><code>llm_response.function_name</code></td>
+          <td>string</td>
+          <td><code>"find_nonprofits"</code></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td><code>llm_response.arguments</code></td>
+          <td>object</td>
+          <td><code>{"cause":"food bank","location":"Chicago, IL"}</code></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td><code>llm_response.message</code></td>
+          <td>string</td>
+          <td><code>""</code></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>
+            <code>zip</code>, <code>min_/max_revenue</code>, <code>sdgs</code>, <code>ntee_codes</code>,
+            <code>organization_name</code>, <code>organization_ein</code>, <code>min_/max_score</code>,
+            <code>min_/max_rating</code>, <code>org_size</code>
+          </td>
+          <td>as documented</td>
+          <td>—</td>
+          <td>Documented, but not seen in our calls</td>
+        </tr>
+      </table>
+
+      <h2 id="details">2. Nonprofit details: <code>GET /nonprofits/details/{ein}</code></h2>
+
+      <p>
+        Examples are from <em>The Global FoodBanking Network</em> (<code>204268851</code>) unless noted. “Filled” is the
+        number of the 43 organizations with a value that isn’t null or empty.
+      </p>
+
+      <h3>Response: Identity and contact</h3>
+      <table>
+        <tr>
+          <th>Field</th>
+          <th>Type</th>
+          <th class="n">Filled</th>
+          <th>Example (real)</th>
+          <th>Notes</th>
+          <th>PDC base field</th>
+        </tr>
+        <tr>
+          <td><code>ein</code></td>
+          <td>string</td>
+          <td class="n">43</td>
+          <td><code>"204268851"</code></td>
+          <td>Used to find the PDC changemaker</td>
+          <td>
+            <span class="tag t-ok">Exists</span> changemaker <code>taxId</code>. Used to match, not stored as a value
+          </td>
+        </tr>
+        <tr>
+          <td><code>name</code></td>
+          <td>string</td>
+          <td class="n">43</td>
+          <td><code>"THE GLOBAL FOODBANKING NETWORK"</code></td>
+          <td>IRS name, upper case</td>
+          <td>
+            <span class="tag t-ok">Exists</span> <code>organization_name</code>. GivingTuesday already fills
+            <code>organization_irs_name</code> with the same IRS name
+          </td>
+        </tr>
+        <tr>
+          <td><code>altName</code></td>
+          <td>string · null</td>
+          <td class="n">5</td>
+          <td><code>"LIHI"</code> (Low Income Housing Institute)</td>
+          <td>
+            <strong>Documented as <code>alt_name</code></strong
+            >, but returned as <code>altName</code>
+          </td>
+          <td><span class="tag t-ok">Exists</span> <code>organization_dba_name</code></td>
+        </tr>
+        <tr>
+          <td><code>url</code></td>
+          <td>string · null</td>
+          <td class="n">35</td>
+          <td><code>"www.foodbanking.org"</code></td>
+          <td>No <code>https://</code></td>
+          <td>
+            <span class="tag t-ok">Exists</span> <code>organization_website</code>. Add <code>https://</code> first
+          </td>
+        </tr>
+        <tr>
+          <td><code>streetAddress</code></td>
+          <td>string</td>
+          <td class="n">43</td>
+          <td><code>"70 E Lake Street 1200"</code></td>
+          <td>One line, with the suite number included</td>
+          <td><span class="tag t-ok">Exists</span> <code>organization_street_address_1</code></td>
+        </tr>
+        <tr>
+          <td><code>city</code></td>
+          <td>string</td>
+          <td class="n">43</td>
+          <td><code>"CHICAGO"</code></td>
+          <td></td>
+          <td><span class="tag t-ok">Exists</span> <code>organization_city</code></td>
+        </tr>
+        <tr>
+          <td><code>county</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>string</td>
+          <td class="n">43</td>
+          <td><code>"Cook"</code></td>
+          <td></td>
+          <td><span class="tag t-ok">Exists</span> <code>organization_county</code></td>
+        </tr>
+        <tr>
+          <td><code>state</code></td>
+          <td>string</td>
+          <td class="n">43</td>
+          <td><code>"IL"</code></td>
+          <td></td>
+          <td><span class="tag t-ok">Exists</span> <code>organization_state_province</code></td>
+        </tr>
+        <tr>
+          <td><code>zipCode5</code></td>
+          <td>string</td>
+          <td class="n">43</td>
+          <td><code>"60601"</code></td>
+          <td></td>
+          <td><span class="tag t-ok">Exists</span> <code>organization_postal_code</code></td>
+        </tr>
+        <tr>
+          <td><code>lat</code> · <code>lng</code></td>
+          <td>number</td>
+          <td class="n">43</td>
+          <td><code>41.8861</code> · <code>-87.6255</code></td>
+          <td></td>
+          <td>
+            <span class="tag t-part">Partial</span> <code>organization_latitude_epsg_4326</code> /
+            <code>_longitude_epsg_4326</code> (string). Convert to a string
+          </td>
+        </tr>
+        <tr>
+          <td><code>principalOfficerName</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>string · null</td>
+          <td class="n">26</td>
+          <td><em>(a person’s name, left out of this report)</em></td>
+          <td>Principal officer from the 990. Mixed upper and lower case</td>
+          <td>
+            <span class="tag t-part">Partial</span> <code>organization_executive_administrator</code> (restricted).
+            <strong>This is data about a person, so decide whether PDC should store it before mapping it</strong>
+          </td>
+        </tr>
+        <tr>
+          <td><code>businessOfficerName</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>string</td>
+          <td class="n">43</td>
+          <td><em>(a person’s name, left out of this report)</em></td>
+          <td>Often the same person as the principal officer</td>
+          <td><span class="tag t-none">Don’t store</span> Unclear role, and data about a person</td>
+        </tr>
+        <tr>
+          <td><code>businessOfficerPhone</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>string · null</td>
+          <td class="n">35</td>
+          <td><em>(10 digits, no formatting)</em></td>
+          <td>Phone number from the 990</td>
+          <td>
+            <span class="tag t-part">Partial</span> <code>organization_phone</code> (restricted). It belongs to an
+            officer, so it may not be the organization’s main line
+          </td>
+        </tr>
+        <tr>
+          <td><code>socialAccounts</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>object · null</td>
+          <td class="n">23</td>
+          <td>
+            <code
+              >{"twitter":"@foodbanking","facebook":"foodbanking","linkedin":"company/the-global-foodbanking-network","instagram":"foodbanking","youtube":"user/foodbanking"}</code
+            >
+          </td>
+          <td>
+            Keys seen: facebook 21, instagram 21, twitter 11, linkedin 9, youtube 5, tiktok 4. Values are handles, not
+            URLs
+          </td>
+          <td>
+            <span class="tag t-new">New field</span> <code>organization_social_accounts</code> (JSON string). Low
+            priority
+          </td>
+        </tr>
+        <tr>
+          <td><code>logo</code></td>
+          <td>string · null</td>
+          <td class="n"><strong>0</strong></td>
+          <td><code>null</code></td>
+          <td>Never filled in our sample</td>
+          <td><span class="tag t-part">Partial</span> <code>organization_logo</code> (file). Not worth building yet</td>
+        </tr>
+      </table>
+
+      <h3>Response: Mission, cause and classification</h3>
+      <table>
+        <tr>
+          <th>Field</th>
+          <th>Type</th>
+          <th class="n">Filled</th>
+          <th>Example (real)</th>
+          <th>Notes</th>
+          <th>PDC base field</th>
+        </tr>
+        <tr>
+          <td><code>summary</code></td>
+          <td>string</td>
+          <td class="n">43</td>
+          <td>
+            <code
+              >"The Global FoodBanking Network increases access to nutritious food by supporting international food
+              banks through agricultural recovery programs…"</code
+            >
+          </td>
+          <td>Written by Giving Compass, 179–624 characters</td>
+          <td><span class="tag t-new">New field</span> <code>organization_summary</code></td>
+        </tr>
+        <tr>
+          <td><code>originalMissionStatement</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>string</td>
+          <td class="n">43</td>
+          <td><code>"To nourish the world's hungry through uniting and advancing food banks."</code></td>
+          <td>The organization’s own mission statement, often in upper case as filed with the IRS</td>
+          <td>
+            <span class="tag t-ok">Exists</span> <code>organization_mission_statement</code>. Charity Navigator also
+            fills it
+          </td>
+        </tr>
+        <tr>
+          <td><code>ntee</code></td>
+          <td>string · null</td>
+          <td class="n">42</td>
+          <td><code>"Q30"</code></td>
+          <td>3 or 4 characters (<code>"K31Z"</code>, <code>"K310"</code>)</td>
+          <td><span class="tag t-ok">Exists</span> <code>organization_ntee_code</code>. GivingTuesday also fills it</td>
+        </tr>
+        <tr>
+          <td><code>nteeDetails</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>object · null</td>
+          <td class="n">42</td>
+          <td>
+            <code
+              >{"code":"Q30","description":"International Development","definition":"Organizations whose primary purpose
+              is…"}</code
+            >
+          </td>
+          <td>Standard description of the NTEE code</td>
+          <td><span class="tag t-none">Don’t store</span> Can be looked up from the code</td>
+        </tr>
+        <tr>
+          <td><code>categoryGroup</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>string · null</td>
+          <td class="n">42</td>
+          <td><code>"International, Foreign Affairs"</code></td>
+          <td>
+            NTEE major group. Seen: <code>Human Services</code>, <code>Education</code>,
+            <code>Environment and Animals</code>, <code>Unknown, Unclassified</code>
+          </td>
+          <td><span class="tag t-none">Don’t store</span> Can be worked out from the NTEE code</td>
+        </tr>
+        <tr>
+          <td><code>issueArea</code></td>
+          <td>string</td>
+          <td class="n">43</td>
+          <td><code>"International Development"</code></td>
+          <td>
+            Giving Compass’s own categories. Seen: <code>Food: Food Programs</code>,
+            <code>Human Services: General</code>, <code>Youth Development</code>, <code>Animal Welfare</code>,
+            <code>Housing: Temporary Housing &amp; Shelters</code>, <code>Unclassified</code>…
+          </td>
+          <td><span class="tag t-new">New field</span> <code>organization_cause_area</code></td>
+        </tr>
+        <tr>
+          <td><code>sdgs</code></td>
+          <td>array of integers</td>
+          <td class="n">29</td>
+          <td><code>[]</code> (others: <code>[1,2]</code>, <code>[4,11]</code>)</td>
+          <td>Returns <code>[]</code> rather than null when there are none</td>
+          <td>
+            <span class="tag t-new">New field</span> <code>organization_sdg_goals</code>, stored as <code>"1,2"</code>
+          </td>
+        </tr>
+        <tr>
+          <td><code>givingStyles</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>array of objects</td>
+          <td class="n">41</td>
+          <td>
+            <code>[{"id":"movement-ally"},{"id":"system-shifter"},{"id":"lifeline-giver"},{"id":"field-builder"}]</code>
+          </td>
+          <td>Giving Compass’s donor-matching categories</td>
+          <td><span class="tag t-none">Don’t store</span> Specific to Giving Compass</td>
+        </tr>
+      </table>
+
+      <h3>Response: IRS status and financials</h3>
+      <table>
+        <tr>
+          <th>Field</th>
+          <th>Type</th>
+          <th class="n">Filled</th>
+          <th>Example (real)</th>
+          <th>Notes</th>
+          <th>PDC base field</th>
+        </tr>
+        <tr>
+          <td><code>yearFounded</code></td>
+          <td>integer · null</td>
+          <td class="n">33</td>
+          <td><code>2006</code></td>
+          <td></td>
+          <td>
+            <span class="tag t-part">Partial</span> <code>organization_start_date</code> (string), stored as
+            <code>"2006"</code>
+          </td>
+        </tr>
+        <tr>
+          <td><code>irsRulingDate</code></td>
+          <td>string (date)</td>
+          <td class="n">43</td>
+          <td><code>"2006-12-01"</code></td>
+          <td>Always the 1st of the month</td>
+          <td><span class="tag t-ok">Exists</span> <code>organization_irs_ruling_date</code></td>
+        </tr>
+        <tr>
+          <td><code>organizationType</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>string</td>
+          <td class="n">43</td>
+          <td><code>"501(C)(3)"</code></td>
+          <td></td>
+          <td>
+            <span class="tag t-part">Partial</span> <code>organization_irs_subsection</code>. Convert to the IRS code
+            (<code>"03"</code>)
+          </td>
+        </tr>
+        <tr>
+          <td><code>deductibility</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>string</td>
+          <td class="n">43</td>
+          <td><code>"1"</code></td>
+          <td>IRS deductibility code (1 = contributions are deductible)</td>
+          <td><span class="tag t-ok">Exists</span> <code>organization_deductibility_code</code></td>
+        </tr>
+        <tr>
+          <td><code>organizationForm</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>string</td>
+          <td class="n">43</td>
+          <td><code>"Corporation"</code></td>
+          <td>Legal form</td>
+          <td><span class="tag t-none">Don’t store</span> No target, and little value</td>
+        </tr>
+        <tr>
+          <td><code>foundation</code></td>
+          <td>boolean</td>
+          <td class="n">43</td>
+          <td><code>false</code></td>
+          <td>All <code>false</code> in this sample</td>
+          <td>
+            <span class="tag t-part">Partial</span> <code>organization_foundation_code</code> holds an IRS code, not
+            true/false. Don’t store
+          </td>
+        </tr>
+        <tr>
+          <td><code>inactive</code></td>
+          <td>boolean</td>
+          <td class="n">43</td>
+          <td><code>false</code></td>
+          <td>3 were <code>true</code>, and all 3 had <code>operatingStatus = "not_in_good_standing"</code></td>
+          <td>Use <code>operatingStatus</code> instead</td>
+        </tr>
+        <tr>
+          <td><code>operatingStatus</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>string</td>
+          <td class="n">43</td>
+          <td><code>"active"</code></td>
+          <td>Seen: <code>active</code>, <code>not_in_good_standing</code></td>
+          <td><span class="tag t-ok">Exists</span> <code>organization_status</code></td>
+        </tr>
+        <tr>
+          <td><code>inCurrentBmf</code> · <code>hasFiling</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>boolean</td>
+          <td class="n">43</td>
+          <td><code>true</code> · <code>true</code></td>
+          <td>
+            Whether the organization is in the current IRS Business Master File, and whether Giving Compass has a filing
+            for it. All <code>true</code> in this sample
+          </td>
+          <td><span class="tag t-none">Don’t store</span> Can be used to decide whether to import a record</td>
+        </tr>
+        <tr>
+          <td><code>formType</code></td>
+          <td>string</td>
+          <td class="n">43</td>
+          <td><code>"990"</code></td>
+          <td>Seen: <code>990</code>, <code>990EZ</code> (no hyphen)</td>
+          <td><span class="tag t-new">New field</span> <code>organization_irs_form_type</code></td>
+        </tr>
+        <tr>
+          <td><code>filingYear</code></td>
+          <td>integer</td>
+          <td class="n">43</td>
+          <td><code>2024</code></td>
+          <td>Seen: 2019, 2021, 2024, 2025. Some filings are several years old</td>
+          <td>Becomes <code>goodAsOf</code> for the financial values</td>
+        </tr>
+        <tr>
+          <td><code>revenueGrandTotal</code></td>
+          <td>number</td>
+          <td class="n">43</td>
+          <td><code>13075000</code></td>
+          <td>Can be negative (<code>-1349k</code> seen in search)</td>
+          <td><span class="tag t-ok">Exists</span> <code>organization_total_revenue</code></td>
+        </tr>
+        <tr>
+          <td><code>expensesGrandTotal</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>number · null</td>
+          <td class="n">42</td>
+          <td><code>16808500</code></td>
+          <td></td>
+          <td><span class="tag t-ok">Exists</span> <code>organization_total_expenses</code></td>
+        </tr>
+        <tr>
+          <td><code>netAssets</code></td>
+          <td>number</td>
+          <td class="n">43</td>
+          <td><code>9295470</code></td>
+          <td></td>
+          <td><span class="tag t-ok">Exists</span> <code>organization_net_assets</code></td>
+        </tr>
+        <tr>
+          <td><code>employees</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>integer · null</td>
+          <td class="n">33</td>
+          <td><code>50</code></td>
+          <td>Probably the 990 employee count</td>
+          <td><span class="tag t-part">Partial</span> <code>organization_paid_staff</code> (string)</td>
+        </tr>
+        <tr>
+          <td><code>irsFilingUrl</code></td>
+          <td>string · null</td>
+          <td class="n"><strong>0</strong></td>
+          <td><code>null</code></td>
+          <td>Never filled in our sample</td>
+          <td>
+            <span class="tag t-none">Don’t store</span> for now (was going to be <code>organization_form_990_url</code>)
+          </td>
+        </tr>
+      </table>
+
+      <h3>Response: Ratings, impact and links</h3>
+      <table>
+        <tr>
+          <th>Field</th>
+          <th>Type</th>
+          <th class="n">Filled</th>
+          <th>Example (real)</th>
+          <th>Notes</th>
+          <th>PDC base field</th>
+        </tr>
+        <tr>
+          <td><code>cnScore</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>number · null</td>
+          <td class="n">29</td>
+          <td><code>92</code></td>
+          <td>0–100. Probably Charity Navigator’s score, which needs confirming</td>
+          <td><span class="tag t-new">New field</span> <code>organization_charity_navigator_score</code></td>
+        </tr>
+        <tr>
+          <td><code>cnRating</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>integer · null</td>
+          <td class="n">29</td>
+          <td><code>4</code></td>
+          <td>Seen: 1–4</td>
+          <td><span class="tag t-new">New field</span> <code>organization_charity_navigator_star_rating</code></td>
+        </tr>
+        <tr>
+          <td><code>cnSize</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>string · null</td>
+          <td class="n">29</td>
+          <td><code>"MEDIUM"</code></td>
+          <td>
+            <code>MICRO</code> / <code>SMALL</code> / <code>MEDIUM</code> / <code>LARGE</code> / <code>SUPER</code>
+          </td>
+          <td><span class="tag t-none">Don’t store</span></td>
+        </tr>
+        <tr>
+          <td><code>gcVetted</code></td>
+          <td>boolean</td>
+          <td class="n">43</td>
+          <td><code>true</code></td>
+          <td>Both true and false seen</td>
+          <td><span class="tag t-none">Don’t store</span> Can be used to decide which records to trust</td>
+        </tr>
+        <tr>
+          <td><code>impactSummary</code></td>
+          <td>string (Markdown) · null</td>
+          <td class="n">4</td>
+          <td>
+            <code
+              >"## 1. Annual Summary\n\n### Organization Overview and Mission\nImmanuel Community Services (ICS)…"</code
+            >
+            (Immanuel Community Services)
+          </td>
+          <td>
+            Long Markdown report written by Giving Compass.
+            <strong>2 of the 4 were exactly 6,000 characters, so they may be cut off</strong>
+          </td>
+          <td>
+            <span class="tag t-new">New field</span> <code>organization_impact_summary</code>. Strip or keep the
+            Markdown formatting
+          </td>
+        </tr>
+        <tr>
+          <td><code>gcImpactUrl</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>string · null</td>
+          <td class="n">6</td>
+          <td><code>"https://commonpantry.org/2024-annual-impact-report/"</code> (Common Pantry)</td>
+          <td>The organization’s impact or annual report</td>
+          <td><span class="tag t-new">New field</span> <code>organization_annual_report_url</code></td>
+        </tr>
+        <tr>
+          <td><code>gcDonationUrl</code></td>
+          <td>string · null</td>
+          <td class="n">18</td>
+          <td><code>"https://www.foodbanking.org/take-action/donate/"</code></td>
+          <td>
+            <strong>The organization’s own donation page</strong>, not a Giving Compass page as the field name suggests
+          </td>
+          <td><span class="tag t-new">New field</span> <code>organization_donation_url</code> (url)</td>
+        </tr>
+        <tr>
+          <td><code>gcVideoUrl</code></td>
+          <td>string · null</td>
+          <td class="n">1</td>
+          <td><code>"https://www.youtube.com/embed/Ki6KSErZtSA"</code></td>
+          <td>A YouTube embed link</td>
+          <td><span class="tag t-none">Don’t store</span></td>
+        </tr>
+        <tr>
+          <td><code>sources</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>object · null</td>
+          <td class="n">25</td>
+          <td>
+            <code
+              >{"ai":{"website_url":{"value":"https://www.foodbanking.org","source":"…","reasoning":"Verified the
+              provided URL with high confidence (0.98)…","date_updated":"2025-06-28T15:07:48Z"},
+              "donation_url":{…}}}</code
+            >
+          </td>
+          <td>
+            Where some values came from: <code>ai</code>, <code>irs</code> or <code>manual</code>, each with
+            <code>value</code>, <code>source</code>, <code>reasoning</code> and <code>date_updated</code>. Covers
+            <code>website_url</code>, <code>donation_url</code>, <code>video_url</code> and <code>sdgs</code>
+          </td>
+          <td>
+            <span class="tag t-none">Don’t store</span> but <strong>useful</strong>: <code>date_updated</code> could set
+            <code>goodAsOf</code> for the website and donation link, and <code>ai</code> vs <code>manual</code> could
+            decide whether to trust them
+          </td>
+        </tr>
+        <tr>
+          <td><code>vectorScore</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>null</td>
+          <td class="n">0</td>
+          <td><code>null</code></td>
+          <td>Always null here. Only meaningful in search</td>
+          <td><span class="tag t-none">Don’t store</span></td>
+        </tr>
+      </table>
+
+      <h2 id="metrics">3. Impact metrics by EIN: <code>GET /impact/metrics/{ein}</code></h2>
+
+      <h3>Response: top level</h3>
+      <table>
+        <tr>
+          <th>Field</th>
+          <th>Type</th>
+          <th>Example (real)</th>
+          <th>Notes</th>
+        </tr>
+        <tr>
+          <td><code>items</code></td>
+          <td>array</td>
+          <td>see below</td>
+          <td><code>[]</code> for the 40 organizations without metrics</td>
+        </tr>
+        <tr>
+          <td><code>total</code></td>
+          <td>integer</td>
+          <td><code>20</code></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td><code>page</code> · <code>size</code></td>
+          <td>integer</td>
+          <td><code>1</code> · <code>100</code></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td><code>total_pages</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>integer</td>
+          <td><code>1</code></td>
+          <td><code>0</code> when there are no metrics</td>
+        </tr>
+      </table>
+
+      <h3>Response: <code>items[]</code></h3>
+      <p>Example: <em>Immanuel Community Services</em> (<code>260881300</code>), Seattle.</p>
+      <table>
+        <tr>
+          <th>Field</th>
+          <th>Type</th>
+          <th>Example (real)</th>
+          <th>Values seen</th>
+          <th>PDC base field</th>
+        </tr>
+        <tr>
+          <td><code>metric_id</code></td>
+          <td>string</td>
+          <td><code>"260881300-2025-15-7094c07b"</code></td>
+          <td>EIN, report year, a sequence number, and sometimes a hash</td>
+          <td>
+            <span class="tag t-none">Don’t store</span> as its own field. Keep it in the JSON so re-imports can
+            recognize metrics already loaded
+          </td>
+        </tr>
+        <tr>
+          <td><code>ein</code></td>
+          <td>string</td>
+          <td><code>"260881300"</code></td>
+          <td></td>
+          <td>Used to match the changemaker</td>
+        </tr>
+        <tr>
+          <td><code>metric_text</code></td>
+          <td>string</td>
+          <td><code>"19,964 People Served"</code></td>
+          <td>Readable sentence</td>
+          <td><span class="tag t-new">New field</span> stored in the <code>organization_impact_metrics</code> JSON</td>
+        </tr>
+        <tr>
+          <td><code>metric_type</code></td>
+          <td>string</td>
+          <td><code>"people served"</code></td>
+          <td>
+            <strong>33 different values among 48 metrics</strong>, in lower-case words: <code>people served</code>,
+            <code>individuals served</code>, <code>residents served</code>, <code>households served</code>,
+            <code>meals served</code>, <code>meals provided</code>, <code>volunteers</code>,
+            <code>volunteer hours</code>, <code>showers</code>, <code>laundry</code>, <code>digital engagement</code>,
+            <code>funds raised</code>…
+          </td>
+          <td><span class="tag t-part">Partial</span> Needs a lookup table that groups synonyms (see below)</td>
+        </tr>
+        <tr>
+          <td><code>metric_value</code></td>
+          <td>number</td>
+          <td><code>19964</code></td>
+          <td>Whole numbers in practice, sometimes written with <code>.0</code></td>
+          <td>The value of the fixed field it maps to</td>
+        </tr>
+        <tr>
+          <td><code>unit</code></td>
+          <td>string</td>
+          <td><code>"people"</code></td>
+          <td>
+            Seen: <code>people</code> (13), <code>hours</code> (7), <code>students</code> (5), <code>meals</code> (3),
+            <code>USD</code> (2), <code>views</code>, <code>visits</code>, <code>loads</code>, <code>showers</code>,
+            <code>pounds</code>, <code>cups</code>, <code>nights</code>…
+          </td>
+          <td>Use it to check a metric fits the field</td>
+        </tr>
+        <tr>
+          <td><code>geo_impact</code></td>
+          <td>string</td>
+          <td><code>"LOCAL"</code></td>
+          <td>
+            <strong>A fixed set of values, not free text:</strong> <code>LOCAL</code> (43), <code>UNKNOWN</code> (4),
+            <code>NATIONAL</code> (1)
+          </td>
+          <td>Stored in the JSON</td>
+        </tr>
+        <tr>
+          <td><code>time_aggregation</code></td>
+          <td>string</td>
+          <td><code>"REPORT_PERIOD"</code></td>
+          <td>
+            <strong>Always <code>REPORT_PERIOD</code></strong> in our sample
+          </td>
+          <td>The metric covers whatever period the report covers</td>
+        </tr>
+        <tr>
+          <td><code>time_aggregation_text</code></td>
+          <td>string</td>
+          <td><code>"2025 ICS Program Services"</code></td>
+          <td>
+            Free text: <code>"AY 2023–24"</code>, <code>"2025 IMPACT REPORT"</code>, <code>"for the period"</code>
+          </td>
+          <td>Stored in the JSON</td>
+        </tr>
+        <tr>
+          <td><code>source_snippet</code></td>
+          <td>string</td>
+          <td><code>"19,964 People Served"</code></td>
+          <td>The text the number was taken from</td>
+          <td>Stored in the JSON</td>
+        </tr>
+        <tr>
+          <td><code>url</code></td>
+          <td>string</td>
+          <td><code>"https://www.icsseattle.org/wp-content/uploads/2026/03/2025-ICS-Impact-Report.pdf"</code></td>
+          <td>The report the metric came from (a PDF or a web page)</td>
+          <td><span class="tag t-new">New field</span> <code>organization_annual_report_url</code></td>
+        </tr>
+        <tr>
+          <td><code>report_year</code></td>
+          <td>integer</td>
+          <td><code>2025</code></td>
+          <td>2024, 2025</td>
+          <td>Becomes <code>goodAsOf</code></td>
+        </tr>
+        <tr>
+          <td><code>date_added</code></td>
+          <td>string (date-time)</td>
+          <td><code>"2026-12-11T18:18:15.377884+00:00"</code></td>
+          <td>Full ISO 8601 timestamp with time zone</td>
+          <td><span class="tag t-none">Don’t store</span></td>
+        </tr>
+        <tr>
+          <td><code>story_ids</code> <span class="tag t-undoc">Undocumented</span></td>
+          <td>array</td>
+          <td><code>[]</code></td>
+          <td>Always empty. Probably links to Giving Compass’s impact stories</td>
+          <td><span class="tag t-none">Don’t store</span></td>
+        </tr>
+      </table>
+    </main>
+  </body>
+</html>

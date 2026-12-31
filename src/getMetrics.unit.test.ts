@@ -153,10 +153,10 @@ describe('resolveFullCount', () => {
   });
 
   it('flags the count as a floor when entries hit the fetch ceiling', () => {
-    const result = resolveFullCount(null, 1_000_000);
-    expect(result.count).toBe(1_000_000);
+    const result = resolveFullCount(null, 1000);
+    expect(result.count).toBe(1000);
     expect(result.status).toBe('ok');
-    expect(result.note).toMatch(/at least 1,000,000 items/v);
+    expect(result.note).toMatch(/at least 1,000 items/v);
   });
 });
 

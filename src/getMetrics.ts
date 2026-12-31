@@ -34,11 +34,12 @@ const PROBE_COUNT = '1';
 // A `total` of 0 or 1 is indistinguishable from a page-scoped value at
 // `_count=1`, so it is treated as ambiguous and triggers a full fetch.
 const AMBIGUOUS_TOTAL_MAX = 1;
-// Fallback page size for the full fetch — large enough to pull every item in any
-// current PDC collection in one request (mirrors the other data-scripts, which
-// read entire collections with counts in the millions).
-const FETCH_COUNT = '1000000';
-const FETCH_COUNT_CEILING = 1_000_000;
+// Fallback page size for the full fetch. The PDC API rejects `_count` above 1000
+// with a 400 ("must be <= 1000"), so this is the largest page it will serve. The
+// full fetch only runs when the probe's total is 0 or 1, so one page is plenty;
+// a full page is still reported as a floor by `resolveFullCount`.
+const FETCH_COUNT_CEILING = 1000;
+const FETCH_COUNT = String(FETCH_COUNT_CEILING);
 
 // When `@pdc/http-status-codes` is ready (issues 18-20 solved), use it instead.
 const HTTP_STATUS_UNAUTHORIZED = 401;
@@ -160,7 +161,7 @@ const resolveFullCount = (
  * A cheap `_count=1` probe is enough for well-behaved endpoints: they report the
  * full `total` even on a one-item page, so any `total > 1` is taken as-is. When
  * the probe's `total` is missing, 0, or 1 — indistinguishable from a page-scoped
- * value — the whole collection is fetched (`_count=1000000`) and interpreted by
+ * value — the whole collection is fetched (`_count=1000`, the API maximum) and interpreted by
  * `resolveFullCount`.
  *
  * Returns a fully-populated metric, never throws: transport and HTTP errors are
